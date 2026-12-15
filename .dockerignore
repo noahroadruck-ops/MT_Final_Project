@@ -1,3 +1,5 @@
 .env
 node_modules
 .git
+# AI-generated: exclude temporary Google authentication credentials.
+gha-creds-*.json
