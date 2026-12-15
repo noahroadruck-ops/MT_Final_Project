@@ -62,14 +62,27 @@ jobs:
             --no-traffic \
             --tag "$TAG"
 
-          REVISION="$(gcloud run services describe "$SERVICE" \
-            --region "$REGION" \
-            --project "$PROJECT_ID" \
-            --format='value(status.latestCreatedRevisionName)')"
-          REVISION_URL="$(gcloud run services describe "$SERVICE" \
-            --region "$REGION" \
-            --project "$PROJECT_ID" \
-            --format="value(status.traffic[?tag=${TAG}].url)")"
+          REVISION=""
+          REVISION_URL=""
+          for attempt in {1..10}; do
+            SERVICE_JSON="$(gcloud run services describe "$SERVICE" \
+              --region "$REGION" \
+              --project "$PROJECT_ID" \
+              --format=json)"
+            REVISION="$(printf '%s' "$SERVICE_JSON" | jq -r \
+              --arg tag "$TAG" \
+              '.status.traffic[]? | select(.tag == $tag) | .revisionName // empty')"
+            REVISION_URL="$(printf '%s' "$SERVICE_JSON" | jq -r \
+              --arg tag "$TAG" \
+              '.status.traffic[]? | select(.tag == $tag) | .url // empty')"
+
+            if [[ -n "$REVISION" && -n "$REVISION_URL" ]]; then
+              break
+            fi
+
+            echo "Waiting for the tagged revision details (attempt $attempt/10)..."
+            sleep 3
+          done
 
           if [[ -z "$REVISION" || -z "$REVISION_URL" ]]; then
             echo "::error::Could not find the deployed revision or its verification URL."
