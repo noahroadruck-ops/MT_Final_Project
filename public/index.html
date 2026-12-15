@@ -12,13 +12,15 @@
     <link rel="stylesheet" href="css/style.css">
   </head>
   <body>
-    <main class="container py-5">
+    <main class="container py-4 py-lg-5">
       <header class="mb-4">
-        <h1>MovieTracker</h1>
+        <h1 class="display-6 fw-bold">MovieTracker</h1>
         <p class="text-secondary">Keep track of the movies you want to watch and the ones you have seen.</p>
       </header>
 
-      <section class="card mb-4" aria-labelledby="add-movie-heading">
+      <div id="app-message" class="alert d-none mb-4" role="alert" aria-live="assertive"></div>
+
+      <section class="card shadow-sm mb-4" aria-labelledby="add-movie-heading">
         <div class="card-body">
           <h2 class="h4 card-title" id="add-movie-heading">Add a movie</h2>
           <form id="movie-form" class="row g-3">
@@ -31,15 +33,63 @@
               <input type="text" class="form-control" id="movie-genre" required>
             </div>
             <div class="col-md-2 d-flex align-items-end">
-              <button type="submit" class="btn btn-primary w-100">Add Movie</button>
+              <button type="submit" class="btn btn-primary btn-sm w-100">Add Movie</button>
             </div>
           </form>
         </div>
       </section>
 
+      <!-- AI-generated section: live movie statistics and list search/filter controls. -->
+      <section class="mb-4" aria-label="Movie statistics">
+        <div class="row g-3" aria-live="polite">
+          <div class="col-sm-4">
+            <div class="card movie-stat shadow-sm">
+              <div class="card-body">
+                <p class="text-secondary small mb-1">Total movies</p>
+                <p class="movie-stat-number fw-semibold mb-0" id="total-count">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="card movie-stat shadow-sm">
+              <div class="card-body">
+                <p class="text-secondary small mb-1">Watched</p>
+                <p class="movie-stat-number fw-semibold mb-0" id="watched-count">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <div class="card movie-stat shadow-sm">
+              <div class="card-body">
+                <p class="text-secondary small mb-1">Unwatched</p>
+                <p class="movie-stat-number fw-semibold mb-0" id="unwatched-count">0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="movie-list-heading">
         <h2 class="h4 mb-3" id="movie-list-heading">My Movies</h2>
-        <ul class="list-group" id="movie-list" aria-live="polite">
+        <div class="row g-3 mb-3">
+          <div class="col-md-8">
+            <label for="movie-search" class="form-label">Search by title</label>
+            <input
+              type="search"
+              class="form-control"
+              id="movie-search"
+              placeholder="Search movies">
+          </div>
+          <div class="col-md-4">
+            <label for="movie-filter" class="form-label">Filter movies</label>
+            <select class="form-select" id="movie-filter">
+              <option value="all">All Movies</option>
+              <option value="watched">Watched</option>
+              <option value="unwatched">Unwatched</option>
+            </select>
+          </div>
+        </div>
+        <ul class="list-group shadow-sm" id="movie-list" aria-live="polite">
           <li class="list-group-item text-secondary" id="empty-message">No movies added yet.</li>
         </ul>
       </section>

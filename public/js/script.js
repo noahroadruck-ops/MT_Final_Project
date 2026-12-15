@@ -2,6 +2,12 @@ const movieForm = document.querySelector("#movie-form");
 const movieTitleInput = document.querySelector("#movie-title");
 const movieGenreInput = document.querySelector("#movie-genre");
 const movieList = document.querySelector("#movie-list");
+const movieSearchInput = document.querySelector("#movie-search");
+const movieFilterSelect = document.querySelector("#movie-filter");
+const totalCount = document.querySelector("#total-count");
+const watchedCount = document.querySelector("#watched-count");
+const unwatchedCount = document.querySelector("#unwatched-count");
+const appMessage = document.querySelector("#app-message");
 let movies = [];
 
 // Send a request to the movie API and show server errors clearly.
@@ -25,9 +31,19 @@ function showMovieListMessage(message) {
   movieList.replaceChildren(messageItem);
 }
 
+function showAppMessage(message) {
+  appMessage.className = "alert alert-danger mb-4";
+  appMessage.textContent = message;
+}
+
 function showRequestError(error) {
   console.error(error);
-  window.alert(error.message || "Something went wrong. Please try again.");
+  showAppMessage(error.message || "Something went wrong. Please try again.");
+}
+
+function clearAppMessage() {
+  appMessage.className = "alert d-none mb-4";
+  appMessage.textContent = "";
 }
 
 // Build one movie row, including its watched, rating, and delete controls.
@@ -95,6 +111,8 @@ function createMovieItem(movie) {
         body: JSON.stringify({ watched: watchedCheckbox.checked }),
       });
       movie.watched = updatedMovie.watched;
+      clearAppMessage();
+      renderMovies();
     } catch (error) {
       watchedCheckbox.checked = previousValue;
       showRequestError(error);
@@ -110,6 +128,8 @@ function createMovieItem(movie) {
         body: JSON.stringify({ rating: Number(ratingSelect.value) }),
       });
       movie.rating = updatedMovie.rating;
+      clearAppMessage();
+      renderMovies();
     } catch (error) {
       ratingSelect.value = String(previousValue);
       showRequestError(error);
@@ -120,6 +140,7 @@ function createMovieItem(movie) {
     try {
       await requestMoviesApi(`/api/movies/${movie._id}`, { method: "DELETE" });
       movies = movies.filter((savedMovie) => savedMovie._id !== movie._id);
+      clearAppMessage();
       renderMovies();
     } catch (error) {
       showRequestError(error);
@@ -133,12 +154,34 @@ function createMovieItem(movie) {
   return movieItem;
 }
 
+// AI-generated section: calculate live counts and apply title search/status filters.
 function renderMovies() {
+  const watchedMovies = movies.filter((movie) => movie.watched).length;
+  totalCount.textContent = String(movies.length);
+  watchedCount.textContent = String(watchedMovies);
+  unwatchedCount.textContent = String(movies.length - watchedMovies);
+
   if (movies.length === 0) {
     showMovieListMessage("No movies added yet.");
     return;
   }
-  movieList.replaceChildren(...movies.map(createMovieItem));
+
+  const searchTerm = movieSearchInput.value.trim().toLowerCase();
+  const selectedFilter = movieFilterSelect.value;
+  const visibleMovies = movies.filter((movie) => {
+    const matchesTitle = movie.title.toLowerCase().includes(searchTerm);
+    const matchesStatus =
+      selectedFilter === "all" ||
+      (selectedFilter === "watched" && movie.watched) ||
+      (selectedFilter === "unwatched" && !movie.watched);
+    return matchesTitle && matchesStatus;
+  });
+
+  if (visibleMovies.length === 0) {
+    showMovieListMessage("No movies match your search and filter.");
+    return;
+  }
+  movieList.replaceChildren(...visibleMovies.map(createMovieItem));
 }
 
 // Load saved movies when the page opens or refreshes.
@@ -147,10 +190,13 @@ async function loadMovies() {
     movies = await requestMoviesApi("/api/movies");
     renderMovies();
   } catch (error) {
-    console.error(error);
+    showRequestError(error);
     showMovieListMessage("Could not load movies. Please refresh to try again.");
   }
 }
+
+movieSearchInput.addEventListener("input", renderMovies);
+movieFilterSelect.addEventListener("change", renderMovies);
 
 movieForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -159,7 +205,7 @@ movieForm.addEventListener("submit", async (event) => {
   const genre = movieGenreInput.value.trim();
 
   if (!title || !genre) {
-    window.alert("Please enter both a movie title and genre.");
+    showAppMessage("Please enter both a movie title and genre.");
     return;
   }
 
@@ -170,8 +216,9 @@ movieForm.addEventListener("submit", async (event) => {
       body: JSON.stringify({ title, genre }),
     });
     movies.push(movie);
-    renderMovies();
     movieForm.reset();
+    clearAppMessage();
+    renderMovies();
     movieTitleInput.focus();
   } catch (error) {
     showRequestError(error);
