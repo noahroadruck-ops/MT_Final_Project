@@ -9,3 +9,15 @@ body {
 .movie-details {
   min-width: 0;
 }
+
+.movie-stat {
+  height: 100%;
+}
+
+.movie-stat-number {
+  font-size: 1.5rem;
+}
+
+#movie-list .list-group-item {
+  padding: 1rem;
+}
